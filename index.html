@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Times Tables 1–10 (Fun, Dark Mode, Sounds)</title>
+<style>
+  :root{
+    --bg:#f8f7ff;--ink:#2a2344;--accent:#7c3aed;--soft:#e9d5ff;--card:#ffffff;
+  }
+  body.dark{
+    --bg:#0f0f13;--ink:#e5e5ef;--accent:#a78bfa;--soft:#3f3f46;--card:#18181b;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:system-ui,Segoe UI,Inter; background:var(--bg);color:var(--ink);
+    display:flex;flex-direction:column;gap:18px;align-items:center;padding:18px;transition:.3s;
+  }
+  header{max-width:1100px;width:100%;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  h1{margin:0;font-size:clamp(22px,3.5vw,34px);color:var(--accent)}
+  button,.chip{
+    border:0;border-radius:14px;padding:10px 14px;cursor:pointer;font-weight:600;
+    background:var(--accent);color:white;box-shadow:0 4px 12px rgba(0,0,0,.25);
+  }
+  .ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+  main{max-width:1100px;width:100%;display:grid;grid-template-columns:260px 1fr;gap:16px}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  aside{background:var(--card);padding:16px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:12px}
+  .grid10{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .tab{padding:12px;text-align:center;border-radius:12px;background:var(--soft);color:var(--ink);font-weight:700;cursor:pointer;transition:.15s}
+  .tab:hover{transform:scale(1.05)}
+  .tab.active{background:var(--accent);color:#fff}
+  section#content{display:flex;flex-direction:column;gap:16px}
+  .card{background:var(--card);padding:16px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.08);transition:.3s}
+  .subtitle{margin:0 0 8px 0;font-size:18px;color:var(--accent)}
+  .facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+  .fact{border:2px solid var(--soft);border-radius:14px;padding:12px;text-align:center;font-size:20px;font-weight:700;background:#fff0;position:relative;transition:.15s}
+  .fact:hover{transform:scale(1.04);background:var(--soft)}
+  .highlight{outline:3px solid var(--accent)}
+  .trick{background:linear-gradient(180deg,var(--soft),var(--card));border:1px dashed var(--accent);padding:10px;border-radius:12px}
+  .overview{display:grid;grid-template-columns:repeat(11, minmax(36px,1fr));gap:6px}
+  .head,.cell,.rowIdx{border-radius:10px;padding:8px;text-align:center}
+  .head,.rowIdx{background:var(--soft);font-weight:800}
+  .cell{background:var(--card);border:1px solid #4444}
+  input{outline:none;padding:4px 6px}
+  @media print{header .actions,aside{display:none}body{padding:0}main{grid-template-columns:1fr}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Times Tables 1–10 ✨</h1>
+  <div class="actions">
+    <button id="speakBtn">🔊 Read Aloud</button>
+    <button class="ghost" id="muteBtn">🔇 Mute</button>
+    <button class="ghost" id="toggleHide">🙈 Hide Answers</button>
+    <button class="ghost" id="darkBtn">🌙 Dark Mode</button>
+  </div>
+</header>
+<main>
+  <aside>
+    <p class="subtitle">Pick a table</p>
+    <div class="grid10" id="tabs"></div>
+    <div class="trick" id="quickTip">Choose a table to see tips.</div>
+  </aside>
+  <section id="content">
+    <div class="card">
+      <h3 class="subtitle">Overview 1–10</h3>
+      <div class="overview" id="overview"></div>
+    </div>
+    <div class="card">
+      <h3 class="subtitle" id="tableTitle">Table of 1</h3>
+      <div class="facts" id="facts"></div>
+    </div>
+    <div class="card">
+      <h3 class="subtitle">Patterns & Tricks</h3>
+      <div id="tricks"></div>
+    </div>
+    <div class="card" id="skipTrainerCard">
+      <h3 class="subtitle">Skip Counting Trainer</h3>
+      <button id="startSkip" style="margin-bottom:10px">▶ Start Skip Counting</button>
+      <div id="skipArea" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+    </div>
+    <div class="card" id="patternCard">
+      <h3 class="subtitle">Pattern Visualizer</h3>
+      <button id="showPattern" style="margin-bottom:10px">✨ Show Pattern</button>
+      <div id="patternArea" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+    </div>
+    <div class="card" id="flashCard">
+      <h3 class="subtitle">Flash Memorization Mode</h3>
+      <button id="startFlash" style="margin-bottom:10px">⚡ Start Flash Mode</button>
+      <div id="flashArea" style="display:flex;gap:10px;flex-wrap:wrap;min-height:60px"></div>
+    </div>
+    <div class="card" id="storyCard">
+      <h3 class="subtitle">Story‑Trick Mode (Memory Hooks)</h3>
+      <button id="startStory" style="margin-bottom:10px">📖 Show Memory Story</button>
+      <div id="storyArea" style="min-height:80px;font-size:20px;font-weight:600"></div>
+    </div>
+  </section>
+</main>
+
+<audio id="clickSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_3f7328df1a.mp3?filename=click-124467.mp3"></audio>
+<audio id="successSound" src="https://cdn.pixabay.com/download/audio/2021/08/04/audio_c8eb5f7a37.mp3?filename=correct-2-46134.mp3"></audio>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const tabsBox = document.getElementById('tabs');
+  const factsBox = document.getElementById('facts');
+  const title = document.getElementById('tableTitle');
+  const tricksBox = document.getElementById('tricks');
+  const quickTip = document.getElementById('quickTip');
+  const overview = document.getElementById('overview');
+  const speakBtn = document.getElementById('speakBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const darkBtn = document.getElementById('darkBtn');
+  const toggleHideBtn = document.getElementById('toggleHide');
+  const clickSound = document.getElementById('clickSound');
+  const successSound = document.getElementById('successSound');
+
+  let current = 1;
+  let hideAnswers = false;
+  let muted = false;
+
+  const TIPS = {
+    1:["Anything times 1 stays the same!"],
+    2:["×2 means doubling."],
+    3:["Digits repeat 3-6-9."],
+    4:["Double twice → ×4."],
+    5:["Always ends with 0 or 5."],
+    6:["Do 5×n then add n."],
+    7:["5×n + 2×n = 7×n."],
+    8:["Double three times."],
+    9:["Ones go down, tens go up!"],
+    10:["Just add 0 to the end."],
+  };
+
+  function play(sound){ if(!muted) sound.play(); }
+
+  function buildTabs(){
+    tabsBox.innerHTML = "";
+    for(let n=1;n<=10;n++){
+      const el=document.createElement('div');
+      el.className='tab'+(n===current?' active':'');
+      el.textContent=n;
+      el.dataset.n = n;
+      el.addEventListener('click',()=>{ play(clickSound); selectTable(n); });
+      tabsBox.appendChild(el);
+    }
+  }
+
+  function selectTable(n){
+    current=n;
+    [...tabsBox.children].forEach(ch=> ch.classList.toggle('active', Number(ch.dataset.n)===n));
+    title.textContent = `Table of ${n}`;
+    buildFacts();
+    renderTricks();
+    quickTip.textContent = TIPS[n][0];
+  }
+
+  // ===================== Interactive Input Facts =====================
+  function buildFacts(){
+    factsBox.innerHTML='';
+    let firstInput = true;
+    for(let i=1;i<=10;i++){
+      const prod = i*current;
+      const card=document.createElement('div');
+      card.className='fact';
+
+      const qText = document.createElement('div');
+      qText.textContent = `${current} × ${i} = `;
+      qText.style.display='inline';
+
+      const input = document.createElement('input');
+      input.type='number';
+      input.style.width='50px';
+      input.style.fontWeight='700';
+      input.style.fontSize='18px';
+      input.style.border='2px solid #ccc';
+      input.style.borderRadius='6px';
+      input.style.marginLeft='6px';
+      input.placeholder = hideAnswers ? '?' : '';
+      input.value = hideAnswers ? '' : prod;
+
+      const msg = document.createElement('div');
+      msg.style.marginTop='6px';
+      msg.style.fontSize='16px';
+      msg.style.fontWeight='600';
+
+      if(hideAnswers){
+        input.disabled = !firstInput;
+      } else {
+        input.disabled = true;
+      }
+
+      input.addEventListener('keyup', (e)=>{
+        if(e.key==='Enter'){
+          const val = Number(input.value);
+          if(val===prod){
+            msg.textContent="The answer is right! 😃 ✅";
+            msg.style.color='green';
+            input.disabled=true;
+
+            const nextCard = factsBox.children[i];
+            if(nextCard){
+              nextCard.querySelector('input').disabled=false;
+              nextCard.querySelector('input').focus();
+            }
+          } else {
+            msg.textContent=`The answer is wrong! 😢 ❌ (Try again)`;
+            msg.style.color='red';
+          }
+        }
+      });
+
+      card.appendChild(qText);
+      card.appendChild(input);
+      card.appendChild(msg);
+      factsBox.appendChild(card);
+      firstInput = false;
+    }
+
+    if(hideAnswers){
+      factsBox.children[0].querySelector('input').focus();
+    }
+  }
+
+  function renderTricks(){
+    tricksBox.innerHTML='';
+    TIPS[current].forEach(t=>{
+      const d=document.createElement('div');
+      d.className='trick'; d.textContent='• '+t;
+      tricksBox.appendChild(d);
+    });
+  }
+
+  function buildOverview(){
+    overview.innerHTML="";
+    const hc=document.createElement('div'); hc.className='head'; hc.textContent='×'; overview.appendChild(hc);
+    for(let c=1;c<=10;c++){ const h=document.createElement('div'); h.className='head'; h.textContent=c; overview.appendChild(h);}    
+    for(let r=1;r<=10;r++){
+      const idx=document.createElement('div'); idx.className='rowIdx'; idx.textContent=r; overview.appendChild(idx);
+      for(let c=1;c<=10;c++){
+        const cell=document.createElement('div'); cell.className='cell'; cell.textContent=r*c;
+        cell.addEventListener('mouseenter',()=>highlight(c));
+        overview.appendChild(cell);
+      }
+    }
+  }
+
+  function highlight(i){
+    [...factsBox.children].forEach((el,x)=>{
+      el.classList.toggle('highlight', x===i-1);
+      setTimeout(()=>el.classList.remove('highlight'),250);
+    });
+  }
+
+  speakBtn.addEventListener('click',()=>{
+    if(muted) return;
+    const u=new SpeechSynthesisUtterance();
+    u.lang='en-US'; u.rate=.95;
+    const lines=Array.from({length:10},(_,i)=>`${current} times ${i+1} is ${current*(i+1)}`);
+    u.text=lines.join('. ');
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  });
+
+  muteBtn.addEventListener('click',()=>{
+    muted=!muted;
+    muteBtn.textContent = muted ? "🔊 Unmute" : "🔇 Mute";
+    speechSynthesis.cancel();
+  });
+
+  darkBtn.addEventListener('click',()=>{ document.body.classList.toggle('dark'); });
+
+  toggleHideBtn.addEventListener('click',()=>{
+    hideAnswers=!hideAnswers;
+    toggleHideBtn.textContent = hideAnswers ? "🙈 Reveal Answers" : "🙈 Hide Answers";
+    buildFacts();
+  });
+
+  // ===== Functional Features =====
+  document.getElementById('startSkip').addEventListener('click',()=>{
+    const skipArea = document.getElementById('skipArea');
+    skipArea.innerHTML = '';
+    for(let i=1;i<=10;i++){
+      const d = document.createElement('div');
+      d.className='fact';
+      d.textContent = current*i;
+      skipArea.appendChild(d);
+    }
+  });
+
+  document.getElementById('showPattern').addEventListener('click',()=>{
+    const patternArea = document.getElementById('patternArea');
+    patternArea.innerHTML='';
+    for(let i=1;i<=10;i++){
+      const d = document.createElement('div');
+      d.className='fact';
+      d.textContent = current*i;
+      d.style.background = i%2===0?'#e0cfff':'#fff0';
+      patternArea.appendChild(d);
+    }
+  });
+
+  document.getElementById('startFlash').addEventListener('click',()=>{
+    const flashArea = document.getElementById('flashArea');
+    flashArea.innerHTML='';
+    let i=1;
+    const interval = setInterval(()=>{
+      if(i>10){ clearInterval(interval); return;}
+      flashArea.textContent = `${current} × ${i} = ${current*i}`;
+      i++;
+    },800);
+  });
+
+  document.getElementById('startStory').addEventListener('click',()=>{
+    const storyArea = document.getElementById('storyArea');
+    const stories = [
+      `Imagine ${current} friends each having 1 apple. Total apples = ${current*1}`,
+      `If ${current} cats jump 2 times, total jumps = ${current*2}`,
+      `A magician multiplies ${current} coins by 3, total = ${current*3}`,
+      `Children sit in ${current} rows of 4 chairs = ${current*4}`,
+    ];
+    storyArea.textContent = stories[Math.floor(Math.random()*stories.length)];
+  });
+
+  buildTabs(); buildOverview(); selectTable(1);
+});
+</script>
+</body>
+</html>
